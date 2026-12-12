@@ -5,13 +5,30 @@ export function SectionLabel({ children }: { children: string }) {
   return <Text style={styles.sectionLabel}>{children}</Text>;
 }
 
-// The big purple button. Darkens while pressed, so the tap registers.
-export function PrimaryButton({ label, onPress, height = 56 }: { label: string; onPress: () => void; height?: number }) {
+// The big purple button. Darkens while pressed, so the tap registers. Faded when disabled.
+export function PrimaryButton({
+  label,
+  onPress,
+  height = 56,
+  disabled,
+}: {
+  label: string;
+  onPress: () => void;
+  height?: number;
+  disabled?: boolean;
+}) {
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.primary, { height }, pressed && { backgroundColor: colors.accentDark }]}>
+      style={({ pressed }) => [
+        styles.primary,
+        { height },
+        pressed && { backgroundColor: colors.accentDark },
+        disabled && { opacity: 0.4 },
+      ]}>
       <Text style={styles.primaryText}>{label}</Text>
     </Pressable>
   );

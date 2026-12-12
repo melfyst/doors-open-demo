@@ -7,7 +7,9 @@ import { colors, PASSPORT_NAME } from '@/lib/theme';
 
 export default function Thanks() {
   const s = useShow();
-  const r = s.lastReport;
+  const items = s.lastReport ?? [];
+  const r = items[0];
+  const agreed = items.reduce((n, i) => n + (i.others > 0 ? 1 : 0), 0);
 
   return (
     <SafeAreaView style={st.page}>
@@ -16,7 +18,20 @@ export default function Thanks() {
           <Text style={st.checkText}>✓</Text>
         </View>
         <Text style={st.h1}>Thanks!</Text>
-        {r && r.others > 0 ? (
+        {items.length > 1 ? (
+          // Several updates at once: list them.
+          <>
+            <Text style={st.body}>
+              You posted <Text style={st.bold}>{`${items.length} updates`}</Text>
+              {agreed > 0 ? `\nother fans agreed with ${agreed} of them` : ''}
+            </Text>
+            <View style={st.list}>
+              {items.map((i) => (
+                <Text key={i.what} style={st.item}>{`✓  ${i.what.charAt(0).toUpperCase()}${i.what.slice(1)}`}</Text>
+              ))}
+            </View>
+          </>
+        ) : r && r.others > 0 ? (
           <Text style={st.body}>
             You and <Text style={st.bold}>{`${r.others} other fans`}</Text>
             {`\nconfirmed ${r.what}`}
@@ -47,6 +62,8 @@ const st = StyleSheet.create({
   h1: { fontSize: 26, fontWeight: '700', color: colors.ink, textAlign: 'center' },
   body: { fontSize: 16, lineHeight: 22, color: colors.ink, textAlign: 'center' },
   bold: { fontWeight: '700' },
+  list: { gap: 4, alignItems: 'flex-start' },
+  item: { fontSize: 15, color: colors.ink },
   card: { marginTop: 8, alignSelf: 'stretch', backgroundColor: colors.card, borderRadius: 16, padding: 16, gap: 6, alignItems: 'center' },
   cardLabel: { fontSize: 14, color: colors.quiet },
   cardValue: { fontSize: 15, color: colors.ink, textAlign: 'center' },

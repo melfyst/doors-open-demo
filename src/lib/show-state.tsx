@@ -29,7 +29,17 @@ export type Report = {
   created_at: string;
 };
 
-export type LastReport = { what: string; others: number };
+// One sent update, for the Thanks screen: what you said and how many others said the same.
+export type SentItem = { what: string; others: number };
+export type LastReport = SentItem[];
+
+// What you picked in the report sheet before pressing Send. Several lines can each get a length.
+export type Selection = {
+  doors: boolean;
+  lines: Partial<Record<LineId, string>>;
+  stage: string | null;
+  merch: string | null;
+};
 
 type Board = {
   doorsOpen: boolean;
@@ -55,10 +65,8 @@ type ShowState = Board & {
 
 type Actions = {
   setTicket: (ticket: TicketType, line: LineId) => void;
-  reportDoors: () => void;
-  reportLine: (id: LineId, status: string) => void;
-  reportStage: (label: string) => void;
-  reportMerch: (label: string) => void;
+  // Sends everything picked in the report sheet at once.
+  submit: (sel: Selection) => void;
 };
 
 export const GATES: { id: LineId; name: string; serves: string }[] = [
@@ -224,17 +232,19 @@ export function ShowProvider({ children }: { children: ReactNode }) {
   const board = useMemo(() => buildBoard(reports, me, live, openedAt, now), [reports, me, live, openedAt, now]);
 
   // Shows the report on this phone straight away, then saves it for everyone.
-  const send = (kind: ReportKind, status: string, line_id: LineId | null, what: string, others: number) => {
-    const report: Report = { id: uuid(), kind, line_id, status, device_id: me, created_at: new Date().toISOString() };
-    setReports((prev) => [...prev, report]);
-    setStats((s) => ({ ...s, tonightUpdates: s.tonightUpdates + 1, updatesPosted: s.updatesPosted + 1 }));
-    setLastReport({ what, others });
+  const send = (items: { kind: ReportKind; status: string; line_id: LineId | null; sent: SentItem }[]) => {
+    if (!items.length) return;
+    const time = new Date().toISOString();
+    const rows: Report[] = items.map(({ kind, status, line_id }) => ({ id: uuid(), kind, line_id, status, device_id: me, created_at: time }));
+    setReports((prev) => [...prev, ...rows]);
+    setStats((s) => ({ ...s, tonightUpdates: s.tonightUpdates + rows.length, updatesPosted: s.updatesPosted + rows.length }));
+    setLastReport(items.map((i) => i.sent));
     setNow(Date.now());
     if (supabase) {
-      const { created_at: _localTime, ...row } = report; // the database stamps the real time
+      // The database stamps the real time, so created_at is left out.
       supabase
         .from('reports')
-        .insert({ ...row, show_id: SHOW_ID })
+        .insert(rows.map(({ created_at: _localTime, ...row }) => ({ ...row, show_id: SHOW_ID })))
         .then(({ error }) => error && console.warn('Report not saved:', error.message));
     }
   };
@@ -255,17 +265,28 @@ export function ShowProvider({ children }: { children: ReactNode }) {
 
   const actions: Actions = {
     setTicket: (ticket, myLine) => setMine({ ticket, myLine }),
-    reportDoors: () =>
-      send('doors', 'Open', null, 'doors are open', othersSaying('doors') + (live ? 0 : DEMO_DOORS_FANS)),
-    reportLine: (id, status) => {
-      const line = board.lines.find((l) => l.id === id);
-      // Demo: everyone on that line "agrees". Live: count fans who reported the same thing.
-      const others = live ? othersSaying('line', status, id) : (line?.fans ?? 0);
-      send('line', status, id, `the ${line?.name ?? 'line'} line is ${status.toLowerCase()}`, others);
+    submit: (sel) => {
+      const items: Parameters<typeof send>[0] = [];
+      if (sel.doors) {
+        const others = othersSaying('doors') + (live ? 0 : DEMO_DOORS_FANS);
+        items.push({ kind: 'doors', status: 'Open', line_id: null, sent: { what: 'doors are open', others } });
+      }
+      for (const line of board.lines) {
+        const status = sel.lines[line.id];
+        if (!status) continue;
+        // Demo: everyone on that line "agrees". Live: count fans who reported the same thing.
+        const others = live ? othersSaying('line', status, line.id) : line.fans;
+        items.push({ kind: 'line', status, line_id: line.id, sent: { what: `the ${line.name} line is ${status.toLowerCase()}`, others } });
+      }
+      if (sel.stage) {
+        items.push({ kind: 'stage', status: sel.stage, line_id: null, sent: { what: sel.stage.toLowerCase(), others: othersSaying('stage', sel.stage) } });
+      }
+      if (sel.merch) {
+        const what = `the merch line is ${sel.merch.toLowerCase()}`;
+        items.push({ kind: 'merch', status: sel.merch, line_id: null, sent: { what, others: othersSaying('merch', sel.merch) } });
+      }
+      send(items);
     },
-    reportStage: (label) => send('stage', label, null, label.toLowerCase(), othersSaying('stage', label)),
-    reportMerch: (label) =>
-      send('merch', label, null, `the merch line is ${label.toLowerCase()}`, othersSaying('merch', label)),
   };
 
   return <Ctx.Provider value={{ ...board, ...mine, ...stats, lastReport, live, ...actions }}>{children}</Ctx.Provider>;
