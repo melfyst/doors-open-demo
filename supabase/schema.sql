@@ -18,6 +18,10 @@ create index if not exists reports_show_time on public.reports (show_id, created
 -- but nobody can edit or delete them (there are no update/delete policies).
 alter table public.reports enable row level security;
 
+-- Let the app (the "anon" role) use the table at all. New Supabase projects don't grant this
+-- automatically. The policies below still limit it to reading and adding.
+grant select, insert on public.reports to anon;
+
 drop policy if exists "anyone can read reports" on public.reports;
 create policy "anyone can read reports" on public.reports
   for select to anon using (true);
