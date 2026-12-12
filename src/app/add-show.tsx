@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BackLink, OptionButton, PrimaryButton, Row, SectionLabel } from '@/components/ui';
+import { niceDate, parseDate, parseTime } from '@/lib/dates';
 import { GATES, useShow, type LineId, type TicketType } from '@/lib/show-state';
 import { colors } from '@/lib/theme';
 
@@ -12,38 +13,13 @@ const TICKETS: { id: TicketType; sub: string }[] = [
   { id: 'VIP', sub: 'Early entry' },
 ];
 
-// "14.11.2026", "14/11/2026", "14-11-2026" or "2026-11-14" → "2026-11-14". Null if it isn't a real date.
-function parseDate(text: string): string | null {
-  const t = text.trim();
-  let d: number, m: number, y: number;
-  const iso = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
-  const eu = t.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
-  if (iso) [y, m, d] = [Number(iso[1]), Number(iso[2]), Number(iso[3])];
-  else if (eu) [d, m, y] = [Number(eu[1]), Number(eu[2]), Number(eu[3])];
-  else return null;
-  const date = new Date(y, m - 1, d);
-  if (date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) return null;
-  return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-}
-
-// "19:00", "19.00", "1900", "7:30" → "19:00". Null if it isn't a time.
-function parseTime(text: string): string | null {
-  const t = text.trim().match(/^(\d{1,2})[:.]?(\d{2})$/);
-  if (!t || Number(t[1]) > 23 || Number(t[2]) > 59) return null;
-  return `${t[1].padStart(2, '0')}:${t[2]}`;
-}
-
-function niceDate(iso: string) {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
-}
-
 function Field({
   label,
   value,
   onChange,
   placeholder,
   error,
+  note,
   optional,
 }: {
   label: string;
@@ -51,6 +27,7 @@ function Field({
   onChange: (v: string) => void;
   placeholder: string;
   error?: string | null;
+  note?: string | null; // a quiet line under the field, e.g. how we read the date
   optional?: boolean;
 }) {
   return (
@@ -67,7 +44,7 @@ function Field({
         accessibilityLabel={label}
         style={[st.input, error ? { borderColor: '#C2410C' } : null]}
       />
-      {error ? <Text style={st.error}>{error}</Text> : null}
+      {error ? <Text style={st.error}>{error}</Text> : note ? <Text style={st.note}>{note}</Text> : null}
     </View>
   );
 }
@@ -94,9 +71,9 @@ export default function AddShow() {
     artist: !artist.trim() ? 'Add the artist' : null,
     venue: !venue.trim() ? 'Add the venue' : null,
     city: !city.trim() ? 'Add the city' : null,
-    date: !date.trim() ? 'Add the date' : !isoDate ? 'Use day.month.year, like 14.11.2026' : null,
-    doors: doors.trim() && !doorsTime ? 'Use a time like 19:00' : null,
-    start: start.trim() && !startTime ? 'Use a time like 20:00' : null,
+    date: !date.trim() ? 'Add the date' : !isoDate ? 'Try 20.12.2026 or December 20 2026' : null,
+    doors: doors.trim() && !doorsTime ? 'Try 19:00 or 7pm' : null,
+    start: start.trim() && !startTime ? 'Try 20:00 or 8pm' : null,
   };
   const ok = Object.values(errors).every((e) => !e);
   const show = (key: keyof typeof errors) => (tried || key === 'doors' || key === 'start' ? errors[key] : null);
@@ -190,7 +167,14 @@ export default function AddShow() {
         <Field label="Artist" value={artist} onChange={setArtist} placeholder="Who are you seeing?" error={show('artist')} />
         <Field label="Venue" value={venue} onChange={setVenue} placeholder="e.g. Uber Arena" error={show('venue')} />
         <Field label="City" value={city} onChange={setCity} placeholder="e.g. Berlin" error={show('city')} />
-        <Field label="Date" value={date} onChange={setDate} placeholder="14.11.2026" error={show('date')} />
+        <Field
+          label="Date"
+          value={date}
+          onChange={setDate}
+          placeholder="e.g. 20.12.2026 or December 20"
+          error={show('date')}
+          note={isoDate ? `✓ ${niceDate(isoDate)}` : null}
+        />
         <Row>
           <View style={{ flex: 1 }}>
             <Field label="Doors open" value={doors} onChange={setDoors} placeholder="19:00" error={show('doors')} optional />
@@ -297,6 +281,7 @@ const st = StyleSheet.create({
     color: colors.ink,
   },
   error: { fontSize: 13, color: '#C2410C' },
+  note: { fontSize: 13, color: colors.accentDark },
   soonBtn: { borderStyle: 'dashed', opacity: 0.75 },
   soonBox: { backgroundColor: colors.tint, borderRadius: 16, padding: 16, gap: 4 },
   soonTitle: { fontSize: 15, fontWeight: '700', color: colors.accentDark },
