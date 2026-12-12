@@ -1,9 +1,0 @@
-# Web hosting on Netlify: every address loads the app, and Expo Router shows the right screen.
-[build]
-  command = "npx expo export --platform web"
-  publish = "dist"
-
-[[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200
