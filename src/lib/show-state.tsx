@@ -81,6 +81,8 @@ export type UpcomingShow = {
 type Actions = {
   setTicket: (ticket: TicketType, line: LineId) => void;
   addShow: (show: Omit<UpcomingShow, 'id'>) => void;
+  updateShow: (id: string, show: Omit<UpcomingShow, 'id'>) => void;
+  removeShow: (id: string) => void;
   // Sends everything picked in the report sheet at once.
   submit: (sel: Selection) => void;
 };
@@ -193,6 +195,12 @@ function buildBoard(reports: Report[], me: string, live: boolean, openedAt: numb
   };
 }
 
+// Soonest first; on the same day, the earlier time first.
+const byDate = (shows: UpcomingShow[]) =>
+  [...shows].sort((a, b) =>
+    `${a.date} ${a.doors ?? a.start ?? ''}`.localeCompare(`${b.date} ${b.doors ?? b.start ?? ''}`),
+  );
+
 const Ctx = createContext<(ShowState & Actions) | null>(null);
 
 export function ShowProvider({ children }: { children: ReactNode }) {
@@ -286,8 +294,9 @@ export function ShowProvider({ children }: { children: ReactNode }) {
 
   const actions: Actions = {
     setTicket: (ticket, myLine) => setMine({ ticket, myLine }),
-    addShow: (show) =>
-      setUpcoming((prev) => [...prev, { ...show, id: uuid() }].sort((a, b) => a.date.localeCompare(b.date))),
+    addShow: (show) => setUpcoming((prev) => byDate([...prev, { ...show, id: uuid() }])),
+    updateShow: (id, show) => setUpcoming((prev) => byDate(prev.map((x) => (x.id === id ? { ...show, id } : x)))),
+    removeShow: (id) => setUpcoming((prev) => prev.filter((x) => x.id !== id)),
     submit: (sel) => {
       const items: Parameters<typeof send>[0] = [];
       if (sel.doors) {

@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -51,17 +51,21 @@ function Field({
 
 export default function AddShow() {
   const s = useShow();
+  // Opened with ?id=… from Coming Up → edit that show instead of adding a new one.
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const editing = id ? s.upcoming.find((x) => x.id === id) : undefined;
   const [step, setStep] = useState<'fill' | 'review'>('fill');
   const [soon, setSoon] = useState(false); // shows the "coming soon" note for screenshots
-  const [artist, setArtist] = useState('');
-  const [venue, setVenue] = useState('');
-  const [city, setCity] = useState('');
-  const [date, setDate] = useState('');
-  const [doors, setDoors] = useState('');
-  const [start, setStart] = useState(''); // show start time: many people only know this one
-  const [seat, setSeat] = useState('');
-  const [ticket, setTicket] = useState<TicketType>('Seated');
-  const [gate, setGate] = useState<LineId>('B');
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const [artist, setArtist] = useState(editing?.artist ?? '');
+  const [venue, setVenue] = useState(editing?.venue ?? '');
+  const [city, setCity] = useState(editing?.city ?? '');
+  const [date, setDate] = useState(editing ? editing.date.split('-').reverse().join('.') : '');
+  const [doors, setDoors] = useState(editing?.doors ?? '');
+  const [start, setStart] = useState(editing?.start ?? ''); // show start time: many people only know this one
+  const [seat, setSeat] = useState(editing?.seat ?? '');
+  const [ticket, setTicket] = useState<TicketType>(editing?.ticket ?? 'Seated');
+  const [gate, setGate] = useState<LineId>(editing && editing.gate !== 'V' ? editing.gate : 'B');
   const [tried, setTried] = useState(false); // only show "missing" errors after pressing Review
 
   const isoDate = parseDate(date);
@@ -100,7 +104,7 @@ export default function AddShow() {
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
         <ScrollView contentContainerStyle={st.page}>
           <BackLink label="← Edit details" onPress={() => setStep('fill')} />
-          <Text style={st.h1}>Check your show</Text>
+          <Text style={st.h1}>{editing ? 'Check your changes' : 'Check your show'}</Text>
 
           <View style={st.selected}>
             <Text style={st.artist}>{artist.trim()}</Text>
@@ -120,9 +124,9 @@ export default function AddShow() {
         </ScrollView>
         <View style={st.footer}>
           <PrimaryButton
-            label="Add show"
+            label={editing ? 'Save changes' : 'Add show'}
             onPress={() => {
-              s.addShow({
+              const details = {
                 artist: artist.trim(),
                 venue: venue.trim(),
                 city: city.trim(),
@@ -132,7 +136,9 @@ export default function AddShow() {
                 ticket,
                 gate: finalGate,
                 seat: seat.trim() || undefined,
-              });
+              };
+              if (editing) s.updateShow(editing.id, details);
+              else s.addShow(details);
               router.back();
             }}
           />
@@ -145,7 +151,7 @@ export default function AddShow() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView contentContainerStyle={st.page} keyboardShouldPersistTaps="handled">
         <BackLink onPress={() => router.back()} />
-        <Text style={st.h1}>Add a show</Text>
+        <Text style={st.h1}>{editing ? 'Edit show' : 'Add a show'}</Text>
 
         <SectionLabel>How do you want to add it?</SectionLabel>
         <Row>
@@ -240,6 +246,22 @@ export default function AddShow() {
 
         <Field label="Seat or section" value={seat} onChange={setSeat} placeholder="e.g. Tier 2, Row F, Seat 14" optional />
         <Text style={st.help}>Entrances come from the venue’s info. On show day you see your line first, and your reports go to it.</Text>
+
+        {editing ? (
+          // Two taps to remove, so it can't happen by accident.
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              if (!confirmRemove) return setConfirmRemove(true);
+              s.removeShow(editing.id);
+              router.back();
+            }}
+            style={({ pressed }) => [st.remove, confirmRemove && st.removeConfirm, pressed && { opacity: 0.7 }]}>
+            <Text style={[st.removeText, confirmRemove && { color: '#FFFFFF' }]}>
+              {confirmRemove ? 'Tap again to remove this show' : 'Remove show'}
+            </Text>
+          </Pressable>
+        ) : null}
       </ScrollView>
       <View style={st.footer}>
         {tried && !ok ? <Text style={[st.error, { textAlign: 'center', marginBottom: 6 }]}>Fill in the fields marked above</Text> : null}
@@ -311,6 +333,9 @@ const st = StyleSheet.create({
   reviewKey: { fontSize: 15, color: colors.quiet },
   reviewValue: { fontSize: 15, fontWeight: '600', color: colors.ink, flexShrink: 1, textAlign: 'right' },
   help: { fontSize: 14, lineHeight: 19, color: colors.ink },
+  remove: { marginTop: 8, borderRadius: 14, borderWidth: 1, borderColor: '#C2410C', paddingVertical: 14, alignItems: 'center' },
+  removeConfirm: { backgroundColor: '#C2410C' },
+  removeText: { fontSize: 15, fontWeight: '600', color: '#C2410C' },
   hint: { fontSize: 13, lineHeight: 18, color: colors.quiet, marginTop: -4 },
   footer: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12 },
 });

@@ -52,18 +52,32 @@ export default function Shows() {
         <SectionLabel>Coming Up</SectionLabel>
         <View style={ui.card}>
           {s.upcoming.map((x, i) => {
-            const [, m, d] = x.date.split('-').map(Number);
+            const [y, m, d] = x.date.split('-').map(Number);
+            const thisYear = y === new Date().getFullYear();
             return (
-              <View key={x.id} style={[st.upcoming, i < s.upcoming.length - 1 && st.ruleBelow]}>
+              // Tap a show to edit or remove it.
+              <Pressable
+                key={x.id}
+                accessibilityRole="button"
+                accessibilityHint="Edit this show"
+                onPress={() => router.push({ pathname: '/add-show', params: { id: x.id } })}
+                style={({ pressed }) => [
+                  st.upcoming,
+                  i < s.upcoming.length - 1 && st.ruleBelow,
+                  pressed && { backgroundColor: colors.chip },
+                ]}>
                 <View style={st.date}>
                   <Text style={st.day}>{d}</Text>
                   <Text style={st.month}>{MONTHS[m - 1]}</Text>
+                  {/* Shows from another year say so, so the order makes sense. */}
+                  {thisYear ? null : <Text style={st.year}>{y}</Text>}
                 </View>
-                <View style={{ flexShrink: 1 }}>
+                <View style={{ flex: 1 }}>
                   <Text style={st.upArtist}>{x.artist}</Text>
                   <Text style={st.upVenue}>{`${x.venue}, ${x.city}${x.doors ? ` · Doors ${x.doors}` : x.start ? ` · Starts ${x.start}` : ''}`}</Text>
                 </View>
-              </View>
+                <Text style={st.chevron}>›</Text>
+              </Pressable>
             );
           })}
         </View>
@@ -95,4 +109,6 @@ const st = StyleSheet.create({
   month: { fontSize: 13, color: colors.ink },
   upArtist: { fontSize: 15, fontWeight: '600', color: colors.ink },
   upVenue: { fontSize: 14, color: colors.quiet },
+  year: { fontSize: 11, color: colors.quiet },
+  chevron: { fontSize: 22, color: colors.quiet, marginLeft: 4 },
 });
