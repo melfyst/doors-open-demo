@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Animated, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { OptionButton, PrimaryButton, Row, SectionLabel } from '@/components/ui';
 import { useShow, type LineId, type Selection } from '@/lib/show-state';
@@ -36,11 +36,31 @@ export default function Report() {
     router.replace('/thanks');
   };
 
+  // Swipe down on the top of the sheet to close it. A short drag springs back.
+  const drag = useRef(new Animated.Value(0)).current;
+  const native = Platform.OS !== 'web';
+  const pan = useRef(
+    PanResponder.create({
+      // Only take over once the finger actually moves down, so taps (like ✕) still work.
+      onMoveShouldSetPanResponder: (_, g) => g.dy > 4 && Math.abs(g.dy) > Math.abs(g.dx),
+      onPanResponderMove: (_, g) => drag.setValue(Math.max(0, g.dy)),
+      onPanResponderRelease: (_, g) => {
+        if (g.dy > 120 || g.vy > 1) {
+          Animated.timing(drag, { toValue: 1000, duration: 180, useNativeDriver: native }).start(() => router.back());
+        } else {
+          Animated.spring(drag, { toValue: 0, useNativeDriver: native }).start();
+        }
+      },
+      onPanResponderTerminate: () => Animated.spring(drag, { toValue: 0, useNativeDriver: native }).start(),
+    }),
+  ).current;
+
   return (
     <View style={st.backdrop}>
       <Pressable style={{ flex: 1 }} accessibilityLabel="Close" onPress={() => router.back()} />
-      <View style={[st.sheet, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
-        <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 4 }} bounces={false}>
+      <Animated.View
+        style={[st.sheet, { paddingBottom: Math.max(insets.bottom, 16) + 8, transform: [{ translateY: drag }] }]}>
+        <View {...pan.panHandlers} style={st.grab}>
           <View style={st.handle} />
           <View style={st.head}>
             <Text style={st.h1}>What’s happening?</Text>
@@ -49,6 +69,8 @@ export default function Report() {
             </Pressable>
           </View>
           <Text style={st.hint}>Tap everything you can see, then send.</Text>
+        </View>
+        <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 4, paddingTop: 10 }} bounces={false}>
 
           <SectionLabel>Doors</SectionLabel>
           <OptionButton
@@ -104,7 +126,7 @@ export default function Report() {
             onPress={send}
           />
         </View>
-      </View>
+      </Animated.View>
     </View>
   );
 }
@@ -122,6 +144,7 @@ const st = StyleSheet.create({
   handle: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: '#C9C5C0', marginBottom: 6 },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
   h1: { fontSize: 21, fontWeight: '700', color: colors.ink },
+  grab: { gap: 10, userSelect: 'none' }, // a drag here moves the sheet, it doesn't select text
   hint: { fontSize: 14, color: colors.quiet, marginTop: -4 },
   close: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.chip, alignItems: 'center', justifyContent: 'center' },
   closeText: { fontSize: 16, fontWeight: '700', color: colors.ink },
