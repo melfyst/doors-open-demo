@@ -75,7 +75,6 @@ export type UpcomingShow = {
   ticket: TicketType;
   gate: LineId;
   seat?: string;
-  screenshot?: string; // the ticket image, if one was attached
 };
 
 type Actions = {

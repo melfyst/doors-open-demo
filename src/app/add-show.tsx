@@ -1,7 +1,6 @@
-import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BackLink, OptionButton, PrimaryButton, Row, SectionLabel } from '@/components/ui';
 import { GATES, useShow, type LineId, type TicketType } from '@/lib/show-state';
@@ -76,8 +75,7 @@ function Field({
 export default function AddShow() {
   const s = useShow();
   const [step, setStep] = useState<'fill' | 'review'>('fill');
-  const [method, setMethod] = useState<'type' | 'screenshot'>('type');
-  const [screenshot, setScreenshot] = useState<string | undefined>();
+  const [soon, setSoon] = useState(false); // shows the "coming soon" note for screenshots
   const [artist, setArtist] = useState('');
   const [venue, setVenue] = useState('');
   const [city, setCity] = useState('');
@@ -104,11 +102,6 @@ export default function AddShow() {
     setTicket(t);
     if (t === 'GA') setGate('A');
     if (t === 'Seated' && gate === 'A') setGate('B');
-  };
-
-  const pickScreenshot = async () => {
-    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
-    if (!res.canceled && res.assets[0]) setScreenshot(res.assets[0].uri);
   };
 
   const finalGate: LineId = ticket === 'VIP' ? 'V' : gate;
@@ -142,12 +135,6 @@ export default function AddShow() {
             ))}
           </View>
 
-          {screenshot ? (
-            <>
-              <SectionLabel>Your ticket</SectionLabel>
-              <Image source={{ uri: screenshot }} style={st.shot} resizeMode="contain" accessibilityLabel="Ticket screenshot" />
-            </>
-          ) : null}
           <Text style={st.help}>The show goes under Coming Up. On show day you see your line first, and your reports go to it.</Text>
         </ScrollView>
         <View style={st.footer}>
@@ -163,7 +150,6 @@ export default function AddShow() {
                 ticket,
                 gate: finalGate,
                 seat: seat.trim() || undefined,
-                screenshot,
               });
               router.back();
             }}
@@ -181,22 +167,17 @@ export default function AddShow() {
 
         <SectionLabel>How do you want to add it?</SectionLabel>
         <Row>
-          <OptionButton label="Type it in" selected={method === 'type'} onPress={() => setMethod('type')} />
-          <OptionButton label="Ticket screenshot" selected={method === 'screenshot'} onPress={() => setMethod('screenshot')} />
+          <OptionButton label="Type it in" selected onPress={() => setSoon(false)} />
+          <OptionButton label="Ticket screenshot" sub="coming soon" onPress={() => setSoon((v) => !v)} style={st.soonBtn} />
         </Row>
 
-        {method === 'screenshot' ? (
-          <View style={st.shotBox}>
-            {screenshot ? (
-              <Image source={{ uri: screenshot }} style={st.shot} resizeMode="contain" accessibilityLabel="Ticket screenshot" />
-            ) : null}
-            <Pressable
-              accessibilityRole="button"
-              onPress={pickScreenshot}
-              style={({ pressed }) => [st.shotBtn, pressed && { backgroundColor: colors.chip }]}>
-              <Text style={st.shotBtnText}>{screenshot ? 'Choose a different screenshot' : 'Choose a screenshot of your ticket'}</Text>
-            </Pressable>
-            <Text style={st.shotNote}>Check the details below match your ticket.</Text>
+        {soon ? (
+          <View style={st.soonBox}>
+            <Text style={st.soonTitle}>Coming soon</Text>
+            <Text style={st.soonText}>
+              Soon you’ll be able to add a show from a screenshot of your ticket, and we’ll fill in the details for you. For
+              now, type them in below.
+            </Text>
           </View>
         ) : null}
 
@@ -309,18 +290,10 @@ const st = StyleSheet.create({
     color: colors.ink,
   },
   error: { fontSize: 13, color: '#C2410C' },
-  shotBox: { backgroundColor: colors.card, borderRadius: 16, padding: 12, gap: 10 },
-  shot: { width: '100%', height: 220, borderRadius: 12, backgroundColor: colors.chip },
-  shotBtn: {
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderColor: colors.accent,
-    borderRadius: 12,
-    paddingVertical: 16,
-    alignItems: 'center',
-  },
-  shotBtnText: { fontSize: 15, fontWeight: '600', color: colors.accentDark },
-  shotNote: { fontSize: 13, color: colors.quiet, textAlign: 'center' },
+  soonBtn: { borderStyle: 'dashed', opacity: 0.75 },
+  soonBox: { backgroundColor: colors.tint, borderRadius: 16, padding: 16, gap: 4 },
+  soonTitle: { fontSize: 15, fontWeight: '700', color: colors.accentDark },
+  soonText: { fontSize: 14, lineHeight: 19, color: colors.ink },
   tickets: { flexDirection: 'row', gap: 8 },
   ticket: {
     flex: 1,
