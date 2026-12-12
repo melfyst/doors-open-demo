@@ -44,3 +44,6 @@ example
 
 # secrets (Supabase keys etc.)
 .env
+
+# built web demo (rebuild with expo export)
+demo/
