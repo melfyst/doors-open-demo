@@ -64,7 +64,7 @@ type ShowState = Board & {
   upcoming: UpcomingShow[];
 };
 
-// A show you added, listed under Coming Up. Date is YYYY-MM-DD; doors is HH:MM.
+// A show you added, listed under Coming Up. Date is YYYY-MM-DD; doors and start are HH:MM.
 export type UpcomingShow = {
   id: string;
   artist: string;
@@ -72,6 +72,7 @@ export type UpcomingShow = {
   city: string;
   date: string;
   doors?: string;
+  start?: string;
   ticket: TicketType;
   gate: LineId;
   seat?: string;

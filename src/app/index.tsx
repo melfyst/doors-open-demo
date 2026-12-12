@@ -61,7 +61,7 @@ export default function Shows() {
                 </View>
                 <View style={{ flexShrink: 1 }}>
                   <Text style={st.upArtist}>{x.artist}</Text>
-                  <Text style={st.upVenue}>{`${x.venue}, ${x.city}${x.doors ? ` · Doors ${x.doors}` : ''}`}</Text>
+                  <Text style={st.upVenue}>{`${x.venue}, ${x.city}${x.doors ? ` · Doors ${x.doors}` : x.start ? ` · Starts ${x.start}` : ''}`}</Text>
                 </View>
               </View>
             );

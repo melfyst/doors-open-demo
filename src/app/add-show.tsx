@@ -81,6 +81,7 @@ export default function AddShow() {
   const [city, setCity] = useState('');
   const [date, setDate] = useState('');
   const [doors, setDoors] = useState('');
+  const [start, setStart] = useState(''); // show start time: many people only know this one
   const [seat, setSeat] = useState('');
   const [ticket, setTicket] = useState<TicketType>('Seated');
   const [gate, setGate] = useState<LineId>('B');
@@ -88,15 +89,17 @@ export default function AddShow() {
 
   const isoDate = parseDate(date);
   const doorsTime = doors.trim() ? parseTime(doors) : null;
+  const startTime = start.trim() ? parseTime(start) : null;
   const errors = {
     artist: !artist.trim() ? 'Add the artist' : null,
     venue: !venue.trim() ? 'Add the venue' : null,
     city: !city.trim() ? 'Add the city' : null,
     date: !date.trim() ? 'Add the date' : !isoDate ? 'Use day.month.year, like 14.11.2026' : null,
     doors: doors.trim() && !doorsTime ? 'Use a time like 19:00' : null,
+    start: start.trim() && !startTime ? 'Use a time like 20:00' : null,
   };
   const ok = Object.values(errors).every((e) => !e);
-  const show = (key: keyof typeof errors) => (tried || key === 'doors' ? errors[key] : null);
+  const show = (key: keyof typeof errors) => (tried || key === 'doors' || key === 'start' ? errors[key] : null);
 
   const pickTicket = (t: TicketType) => {
     setTicket(t);
@@ -111,6 +114,7 @@ export default function AddShow() {
     const rows: [string, string][] = [
       ['Date', niceDate(isoDate!)],
       ['Doors', doorsTime ?? 'Not known yet'],
+      ['Show starts', startTime ?? 'Not known yet'],
       ['Ticket', ticket],
       ['Entrance', `${gateInfo.name} · ${gateInfo.serves}`],
       ['Seat / section', seat.trim() || 'Not added'],
@@ -147,6 +151,7 @@ export default function AddShow() {
                 city: city.trim(),
                 date: isoDate!,
                 doors: doorsTime ?? undefined,
+                start: startTime ?? undefined,
                 ticket,
                 gate: finalGate,
                 seat: seat.trim() || undefined,
@@ -185,14 +190,16 @@ export default function AddShow() {
         <Field label="Artist" value={artist} onChange={setArtist} placeholder="Who are you seeing?" error={show('artist')} />
         <Field label="Venue" value={venue} onChange={setVenue} placeholder="e.g. Uber Arena" error={show('venue')} />
         <Field label="City" value={city} onChange={setCity} placeholder="e.g. Berlin" error={show('city')} />
+        <Field label="Date" value={date} onChange={setDate} placeholder="14.11.2026" error={show('date')} />
         <Row>
           <View style={{ flex: 1 }}>
-            <Field label="Date" value={date} onChange={setDate} placeholder="14.11.2026" error={show('date')} />
+            <Field label="Doors open" value={doors} onChange={setDoors} placeholder="19:00" error={show('doors')} optional />
           </View>
           <View style={{ flex: 1 }}>
-            <Field label="Doors" value={doors} onChange={setDoors} placeholder="19:00" error={show('doors')} optional />
+            <Field label="Show starts" value={start} onChange={setStart} placeholder="20:00" error={show('start')} optional />
           </View>
         </Row>
+        <Text style={st.hint}>Add whichever time is on your ticket. Leave the other empty if you don’t know it.</Text>
 
         <SectionLabel>What tickets do you have?</SectionLabel>
         <View style={st.tickets}>
@@ -319,5 +326,6 @@ const st = StyleSheet.create({
   reviewKey: { fontSize: 15, color: colors.quiet },
   reviewValue: { fontSize: 15, fontWeight: '600', color: colors.ink, flexShrink: 1, textAlign: 'right' },
   help: { fontSize: 14, lineHeight: 19, color: colors.ink },
+  hint: { fontSize: 13, lineHeight: 18, color: colors.quiet, marginTop: -4 },
   footer: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12 },
 });
