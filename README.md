@@ -26,6 +26,10 @@ To see it in a browser instead: `npx expo start --web`.
 3. Copy `.env.example` to a new file called `.env`, and fill in the project URL and the anon/publishable key from **Project Settings → API**.
 4. Restart `npx expo start`. Open the app on two phones: a report on one appears on the other.
 
+## Web link (GitHub Pages)
+
+Every push to `main` builds the web version and publishes it to GitHub Pages (`.github/workflows/pages.yml`), at `https://melfyst.github.io/doors-open-demo/`. The build reads the Supabase URL and key from the repo's **Settings → Secrets and variables → Actions → Variables**, because `.env` stays on your computer.
+
 `.env` is never uploaded to GitHub. The anon key is safe to ship in the app: the database rules only allow reading reports and adding new ones.
 
 ## Where things are
