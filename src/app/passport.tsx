@@ -34,7 +34,7 @@ export default function ConcertLog() {
             <Text style={st.tileLabel}>updates posted</Text>
           </View>
           <View style={[st.tile, st.tileHighlight]}>
-            <Text style={st.big}>{s.doorsOpen ? '3×' : '2×'}</Text>
+            <Text style={st.big}>{s.firstToDoors ? '3×' : '2×'}</Text>
             <Text style={st.tileLabel}>first to report doors</Text>
           </View>
         </View>

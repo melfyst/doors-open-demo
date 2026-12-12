@@ -29,9 +29,7 @@ export default function Board() {
             <Text style={[st.bigValue, s.doorsOpen && { color: colors.accentDark }]}>
               {s.doorsOpen ? 'Open' : 'Not open yet'}
             </Text>
-            <Text style={st.meta}>
-              {s.doorsOpen ? `Confirmed by you & ${s.doorsFans} fans · just now` : 'Planned 19:00 · no fan reports'}
-            </Text>
+            <Text style={st.meta}>{s.doorsNote}</Text>
           </View>
         </View>
 

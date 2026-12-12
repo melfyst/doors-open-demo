@@ -1,6 +1,9 @@
 # Doors Open: demo app
 
-A clickable demo of Doors Open built with Expo (React Native). It runs on your phone with fake data: reports update the board, but nothing is saved or shared between phones yet (that's the Supabase step).
+Doors Open is a live board for concert days: fans report doors, entrance lines and stage status in one tap, and everyone going to the show sees the same board. Built with Expo (React Native), so it runs on phones and as a web link.
+
+- **Without Supabase keys** it runs on sample data, and reports stay on your phone (clickable demo).
+- **With Supabase keys** reports are saved and show up live on every phone.
 
 ## Run it on your phone
 
@@ -16,6 +19,15 @@ A clickable demo of Doors Open built with Expo (React Native). It runs on your p
 
 To see it in a browser instead: `npx expo start --web`.
 
+## Make it live (Supabase)
+
+1. Create a free project at supabase.com.
+2. In Supabase, open **SQL Editor → New query**, paste all of `supabase/schema.sql`, and press **Run**. This makes the `reports` table and its rules.
+3. Copy `.env.example` to a new file called `.env`, and fill in the project URL and the anon/publishable key from **Project Settings → API**.
+4. Restart `npx expo start`. Open the app on two phones: a report on one appears on the other.
+
+`.env` is never uploaded to GitHub. The anon key is safe to ship in the app: the database rules only allow reading reports and adding new ones.
+
 ## Where things are
 
 | File | Screen |
@@ -26,5 +38,7 @@ To see it in a browser instead: `npx expo start --web`.
 | `src/app/report.tsx` | Report sheet (one tap per update, pick which line) |
 | `src/app/thanks.tsx` | Thanks screen |
 | `src/app/passport.tsx` | Concert log (history + account) |
-| `src/lib/show-state.tsx` | The fake data and what each report changes |
+| `src/lib/show-state.tsx` | Sample data, and how reports become the board (local or live) |
+| `src/lib/supabase.ts` | Connection to Supabase (reads the keys from `.env`) |
+| `supabase/schema.sql` | Database table and rules, paste into Supabase |
 | `src/lib/theme.ts` | Colours, the app name and the passport name (rename here) |
