@@ -77,10 +77,10 @@ export function Pill({ children, strong }: { children: string; strong?: boolean 
   );
 }
 
-export function BackLink({ onPress }: { onPress: () => void }) {
+export function BackLink({ onPress, label = '← Shows' }: { onPress: () => void; label?: string }) {
   return (
     <Pressable accessibilityRole="link" onPress={onPress} hitSlop={12}>
-      <Text style={styles.back}>← Shows</Text>
+      <Text style={styles.back}>{label}</Text>
     </Pressable>
   );
 }

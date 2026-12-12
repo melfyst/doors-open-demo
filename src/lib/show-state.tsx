@@ -61,10 +61,26 @@ type ShowState = Board & {
   showsReported: number;
   updatesPosted: number;
   lastReport: LastReport | null;
+  upcoming: UpcomingShow[];
+};
+
+// A show you added, listed under Coming Up. Date is YYYY-MM-DD; doors is HH:MM.
+export type UpcomingShow = {
+  id: string;
+  artist: string;
+  venue: string;
+  city: string;
+  date: string;
+  doors?: string;
+  ticket: TicketType;
+  gate: LineId;
+  seat?: string;
+  screenshot?: string; // the ticket image, if one was attached
 };
 
 type Actions = {
   setTicket: (ticket: TicketType, line: LineId) => void;
+  addShow: (show: Omit<UpcomingShow, 'id'>) => void;
   // Sends everything picked in the report sheet at once.
   submit: (sel: Selection) => void;
 };
@@ -188,6 +204,11 @@ export function ShowProvider({ children }: { children: ReactNode }) {
   const [mine, setMine] = useState({ ticket: 'Seated' as TicketType, myLine: 'B' as LineId });
   const [stats, setStats] = useState({ tonightUpdates: 2, showsReported: 4, updatesPosted: 10 });
   const [lastReport, setLastReport] = useState<LastReport | null>(null);
+  // Sample Coming Up shows from the Figma. Added shows join this list (on this phone for now).
+  const [upcoming, setUpcoming] = useState<UpcomingShow[]>([
+    { id: 'u1', artist: 'Artist Name', venue: 'Venue', city: 'Berlin', date: '2027-11-14', ticket: 'GA', gate: 'A' },
+    { id: 'u2', artist: 'Artist Name', venue: 'Venue', city: 'Berlin', date: '2027-12-02', ticket: 'Seated', gate: 'B' },
+  ]);
 
   // Keep "3 min ago" labels fresh.
   useEffect(() => {
@@ -265,6 +286,8 @@ export function ShowProvider({ children }: { children: ReactNode }) {
 
   const actions: Actions = {
     setTicket: (ticket, myLine) => setMine({ ticket, myLine }),
+    addShow: (show) =>
+      setUpcoming((prev) => [...prev, { ...show, id: uuid() }].sort((a, b) => a.date.localeCompare(b.date))),
     submit: (sel) => {
       const items: Parameters<typeof send>[0] = [];
       if (sel.doors) {
@@ -289,7 +312,7 @@ export function ShowProvider({ children }: { children: ReactNode }) {
     },
   };
 
-  return <Ctx.Provider value={{ ...board, ...mine, ...stats, lastReport, live, ...actions }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ ...board, ...mine, ...stats, lastReport, upcoming, live, ...actions }}>{children}</Ctx.Provider>;
 }
 
 export function useShow() {

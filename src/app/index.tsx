@@ -6,6 +6,8 @@ import { Pill, SectionLabel, styles as ui } from '@/components/ui';
 import { ticketLabel, useShow } from '@/lib/show-state';
 import { colors } from '@/lib/theme';
 
+const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
 export default function Shows() {
   const s = useShow();
   const mine = s.lines.find((l) => l.id === s.myLine);
@@ -49,21 +51,21 @@ export default function Shows() {
         <View style={{ height: 8 }} />
         <SectionLabel>Coming Up</SectionLabel>
         <View style={ui.card}>
-          {[
-            { d: '14', m: 'NOV' },
-            { d: '2', m: 'DEC' },
-          ].map((x, i) => (
-            <View key={x.d} style={[st.upcoming, i === 0 && st.ruleBelow]}>
-              <View style={st.date}>
-                <Text style={st.day}>{x.d}</Text>
-                <Text style={st.month}>{x.m}</Text>
+          {s.upcoming.map((x, i) => {
+            const [, m, d] = x.date.split('-').map(Number);
+            return (
+              <View key={x.id} style={[st.upcoming, i < s.upcoming.length - 1 && st.ruleBelow]}>
+                <View style={st.date}>
+                  <Text style={st.day}>{d}</Text>
+                  <Text style={st.month}>{MONTHS[m - 1]}</Text>
+                </View>
+                <View style={{ flexShrink: 1 }}>
+                  <Text style={st.upArtist}>{x.artist}</Text>
+                  <Text style={st.upVenue}>{`${x.venue}, ${x.city}${x.doors ? ` · Doors ${x.doors}` : ''}`}</Text>
+                </View>
               </View>
-              <View>
-                <Text style={st.upArtist}>Artist Name</Text>
-                <Text style={st.upVenue}>Venue, Berlin</Text>
-              </View>
-            </View>
-          ))}
+            );
+          })}
         </View>
       </ScrollView>
       <TabBar active="shows" />
